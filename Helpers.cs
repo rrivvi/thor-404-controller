@@ -6,6 +6,31 @@ namespace Thor404Controller
 {
     partial class Helpers
     {
+        internal struct StartupIssue
+        {
+            public string Title, Description, BtnText;
+            public StartupIssueEnum Id;
+
+            public StartupIssue(StartupIssueEnum id, string title, string description, string buttonText) : this()
+            {
+                this.Id = id;
+                this.Title = title;
+                this.Description = description;
+                this.BtnText = buttonText;
+            }
+
+            public override readonly string ToString()
+            {
+                return string.Join('\n', [Id.ToString(), Title, Description, BtnText]);
+            }
+        }
+
+        internal enum StartupIssueEnum
+        {
+            Admin,
+            DeviceNotFound
+        }
+
         [DllImport("libc")]
         private static extern uint geteuid();
 

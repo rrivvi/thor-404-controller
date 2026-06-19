@@ -11,67 +11,61 @@ namespace Thor404Controller.UI
 
         static async Task RunChecks(ApplicationWindow win)
         {
+            static Helpers.StartupIssue? getStartupIssue()
+            {
+                if (!Helpers.IsCurrentProcessElevated())
+                {
+                    return new Helpers.StartupIssue(
+                        id: Helpers.StartupIssueEnum.Admin,
+                        title: "Root permissions not given",
+                        description: "Please authorise the program to launch an elevated process.",
+                        buttonText: "Grant Permissions");
+                }
+                if (Usb.TryGetHidDevice() == null)
+                {
+                    return new Helpers.StartupIssue(
+                        id: Helpers.StartupIssueEnum.DeviceNotFound,
+                        title: "Device not found",
+                        description: "Make sure you have plugged in the Thor 404 TKL keyboard.\nThis program is made only for that keyboard.",
+                        buttonText: "Retry");
+                }
+
+                return null;
+            }
+
             // `issueFound = null` would mean that no issues were found
             // this may get set to a non-null value in later checks
-            string? issueFound =
-                !Helpers.IsCurrentProcessElevated() ? "admin" :
-                Usb.TryGetHidDevice() == null ? "device" :
-                null;
+            Helpers.StartupIssue? issueFound = getStartupIssue();
 
             if (issueFound != null)
             {
-                string titleString =
-                    issueFound == "admin" ?
-                    "Root permissions not given" :
-                    issueFound == "device" ?
-                    "Device not found" :
-                    ""; // should not be reachable
-
-                string messageString =
-                    issueFound == "admin" ?
-                    "Please authorise the program to launch an elevated process." :
-                    issueFound == "device" ?
-                    "Make sure you have plugged in the Thor 404 TKL keyboard.\nThis program is made only for that keyboard." :
-                    ""; // should not be reachable      
-
-                string buttonString =
-                    issueFound == "admin" ?
-                    "Grant Permissions" :
-                    issueFound == "device" ?
-                    "Retry" :
-                    ""; // should not be reachable 
-                Console.WriteLine(titleString);
-
-                //
-
                 var permsWarning = Box.New(Orientation.Vertical, 12);
                 permsWarning.Halign = Align.Center;
                 permsWarning.Valign = Align.Center;
 
                 var title = Label.New(null);
-                title.SetMarkup($"<span size=\"x-large\" weight=\"bold\">{titleString}</span>");
+                title.SetMarkup($"<span size=\"x-large\" weight=\"bold\">{issueFound.Value.Title}</span>");
                 title.Halign = Align.Center;
                 title.MarginBottom = 8;
 
-                var message = Label.New(messageString);
+                var message = Label.New(issueFound.Value.Description);
                 message.Halign = Align.Center;
                 message.Justify = Justification.Center;
 
-                var retryButton = Button.NewWithLabel(buttonString);
-                
-                // todo: if more checks get added, this needs to expand into something more
-                // than just a completion source. currently, once an issue is "solved", the
-                // code doesn't re-check for any other potential issues
+                var retryButton = Button.NewWithLabel(issueFound.Value.BtnText);
+
                 var retryTaskCompletion = new TaskCompletionSource();
 
                 retryButton.OnClicked += async (_, _) =>
                 {
-                    switch (issueFound)
+                    retryButton.SetSensitive(false);
+
+                    switch (issueFound.Value.Id)
                     {
                         // admin is a special case where `retryTaskCompletion` isn't fired,
                         // because this code won't progress until the new process is ended.
                         // once the elevated process exits, this process will end aswell
-                        case "admin":
+                        case Helpers.StartupIssueEnum.Admin:
                             // if Item1 is true, Item2 is the new process asking to be elevated
                             (bool, Process) elevationResult = Helpers.TryStartElevated();
                             if (elevationResult.Item1)
@@ -90,7 +84,7 @@ namespace Thor404Controller.UI
                                 Environment.Exit(0);
                             }
                             break;
-                        case "device":
+                        case Helpers.StartupIssueEnum.DeviceNotFound:
                             if (Usb.TryGetHidDevice() != null)
                             {
                                 issueFound = null;
@@ -98,6 +92,25 @@ namespace Thor404Controller.UI
                             }
                             break;
                     }
+
+                    // after processing the issue, check for any other issues
+                    issueFound = getStartupIssue();
+
+                    if (issueFound != null)
+                    {
+                        // issue still found, update the UI with the latest details
+                        title.SetMarkup($"<span size=\"x-large\" weight=\"bold\">{issueFound.Value.Title}</span>");
+                        message.SetText(issueFound.Value.Description);
+                        retryButton.SetLabel(issueFound.Value.BtnText);
+                    }
+                    else
+                    {
+                        // no issues found
+                        retryTaskCompletion.TrySetResult();
+                    }
+
+                    await Task.Delay(500);
+                    retryButton.SetSensitive(true);
                 };
 
                 permsWarning.Append(title);
