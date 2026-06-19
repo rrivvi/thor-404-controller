@@ -13,29 +13,10 @@ namespace Thor404Controller.UI
         {
             // `issueFound = null` would mean that no issues were found
             // this may get set to a non-null value in later checks
-            string? issueFound = null;
-
-            // not an actual loop. it won't get ran more than once
-            // this is only used for its `break` functionality
-            // this is to avoid a nested `if` if more checks get added
-            while (true)
-            {
-                Console.WriteLine("Checking for permissions");
-                if (!Helpers.IsCurrentProcessElevated())
-                {
-                    issueFound = "admin";
-                    break;
-                }
-
-                Console.WriteLine("Searching for device");
-                if (Usb.TryGetHidDevice() == null)
-                {
-                    issueFound = "device";
-                    break;
-                }
-
-                break;
-            }
+            string? issueFound =
+                !Helpers.IsCurrentProcessElevated() ? "admin" :
+                Usb.TryGetHidDevice() == null ? "device" :
+                null;
 
             if (issueFound != null)
             {
