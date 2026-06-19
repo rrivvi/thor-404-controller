@@ -58,17 +58,19 @@ namespace Thor404Controller.UI
                 message.Justify = Justification.Center;
 
                 var retryButton = Button.NewWithLabel(buttonString);
+                
+                // todo: if more checks get added, this needs to expand into something more
+                // than just a completion source. currently, once an issue is "solved", the
+                // code doesn't re-check for any other potential issues
+                var retryTaskCompletion = new TaskCompletionSource();
 
                 retryButton.OnClicked += async (_, _) =>
                 {
                     switch (issueFound)
                     {
-                        case "device":
-                            if (Usb.TryGetHidDevice() != null)
-                            {
-                                issueFound = null;
-                            }
-                            break;
+                        // admin is a special case where `retryTaskCompletion` isn't fired,
+                        // because this code won't progress until the new process is ended.
+                        // once the elevated process exits, this process will end aswell
                         case "admin":
                             // if Item1 is true, Item2 is the new process asking to be elevated
                             (bool, Process) elevationResult = Helpers.TryStartElevated();
@@ -88,6 +90,13 @@ namespace Thor404Controller.UI
                                 Environment.Exit(0);
                             }
                             break;
+                        case "device":
+                            if (Usb.TryGetHidDevice() != null)
+                            {
+                                issueFound = null;
+                                retryTaskCompletion.TrySetResult();
+                            }
+                            break;
                     }
                 };
 
@@ -98,10 +107,7 @@ namespace Thor404Controller.UI
                 win.SetChild(permsWarning);
                 win.Present();
 
-                while (issueFound != null)
-                {
-                    await Task.Delay(1000);
-                }
+                await retryTaskCompletion.Task;
 
                 win.SetChild(null);
                 permsWarning?.Dispose();
