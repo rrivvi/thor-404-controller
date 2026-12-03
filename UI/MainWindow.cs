@@ -362,23 +362,25 @@ namespace Thor404Controller.UI
                     directionDropdown.SetSelected(0);
                 }
 
+                void UpdateSensitiveState(
+                    bool perKeyButtonSensitive, bool colorPickerSensitive, bool brightnessScaleSensitive,
+                    bool speedScaleSensitive, bool directionDropdownSensitive, bool multicolorCheckSensitive)
+                {
+                    perKeyButton.SetSensitive(perKeyButtonSensitive);
+                    colorPicker.SetSensitive(colorPickerSensitive);
+                    brightnessScale.SetSensitive(brightnessScaleSensitive);
+                    speedScale.SetSensitive(speedScaleSensitive);
+                    directionDropdown.SetSensitive(directionDropdownSensitive);
+                    multicolorCheck.SetSensitive(multicolorCheckSensitive);
+                }
+
                 if (preset == Effects.EffectsEnum.Custom)
                 {
-                    perKeyButton.SetSensitive(true);
-                    colorPicker.SetSensitive(false);
-                    brightnessScale.SetSensitive(true);
-                    speedScale.SetSensitive(false);
-                    directionDropdown.SetSensitive(false);
-                    multicolorCheck.SetSensitive(false);
+                    UpdateSensitiveState(true, false, true, false, false, false);
                 }
                 else if (preset == Effects.EffectsEnum.Disabled)
                 {
-                    perKeyButton.SetSensitive(false);
-                    colorPicker.SetSensitive(false);
-                    brightnessScale.SetSensitive(false);
-                    speedScale.SetSensitive(false);
-                    directionDropdown.SetSensitive(false);
-                    multicolorCheck.SetSensitive(false);
+                    UpdateSensitiveState(false, false, false, false, false, false);
                 }
                 else
                 {
@@ -386,141 +388,35 @@ namespace Thor404Controller.UI
                     switch (preset)
                     {
                         case Effects.EffectsEnum.Static:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(false);
-                            brightnessScale.SetSensitive(true);
+                            UpdateSensitiveState(false, true, true, false, false, true);
                             break;
                         case Effects.EffectsEnum.SingleOn:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
                         case Effects.EffectsEnum.SingleOff:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
                         case Effects.EffectsEnum.Stars:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
                         case Effects.EffectsEnum.Raindrops:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
+                        case Effects.EffectsEnum.Breathing:
+                        case Effects.EffectsEnum.Spectrum:
+                        case Effects.EffectsEnum.Circle:
+                        case Effects.EffectsEnum.EscapeBeam:
+                        case Effects.EffectsEnum.Shockwave:
+                        case Effects.EffectsEnum.Explosion:
+                        case Effects.EffectsEnum.SineWave:
+                        case Effects.EffectsEnum.Shuttle:
+                            UpdateSensitiveState(false, true, true, true, false, true);
                             break;
                         case Effects.EffectsEnum.Colourful:
-                            colorPicker.SetSensitive(false);
-                            multicolorCheck.SetSensitive(false);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
-                        case Effects.EffectsEnum.Breathing:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
                         case Effects.EffectsEnum.Neon:
-                            colorPicker.SetSensitive(false);
-                            multicolorCheck.SetSensitive(false);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
-                        case Effects.EffectsEnum.Spectrum:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
+                            UpdateSensitiveState(false, false, true, true, false, false);
                             break;
                         case Effects.EffectsEnum.Rainbow:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(true);
+                            UpdateSensitiveState(false, true, true, true, true, true);
                             UpdateDirectionDropdown(horizontal: false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
                             break;
                         case Effects.EffectsEnum.Prismo:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(true);
-                            UpdateDirectionDropdown(horizontal: true);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
-                        case Effects.EffectsEnum.Circle:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
-                        case Effects.EffectsEnum.EscapeBeam:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
-                        case Effects.EffectsEnum.Shockwave:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
-                        case Effects.EffectsEnum.Explosion:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
                         case Effects.EffectsEnum.Escape:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(true);
-                            UpdateDirectionDropdown(horizontal: true);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
-                        case Effects.EffectsEnum.SineWave:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
                         case Effects.EffectsEnum.Wave:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(true);
+                            UpdateSensitiveState(false, true, true, true, true, true);
                             UpdateDirectionDropdown(horizontal: true);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
-                            break;
-                        case Effects.EffectsEnum.Shuttle:
-                            colorPicker.SetSensitive(true);
-                            multicolorCheck.SetSensitive(true);
-                            directionDropdown.SetSensitive(false);
-                            speedScale.SetSensitive(true);
-                            brightnessScale.SetSensitive(true);
                             break;
                     }
                 }
