@@ -8,6 +8,14 @@ namespace Thor404Controller
         public const int VENDOR_ID = 0x331A;
         public const int PRODUCT_ID = 0x501C;
 
+        public const string UDEV_RULE_FILE = "/etc/udev/rules.d/70-thor404.rules";
+        public static readonly string UDEV_RULE =
+            $"KERNEL==\"hidraw*\", SUBSYSTEM==\"hidraw\", ATTRS{{idVendor}}==\"{VENDOR_ID:x4}\", ATTRS{{idProduct}}==\"{PRODUCT_ID:x4}\", TAG+=\"uaccess\"";
+
+        // command ran by user to add the rule
+        public static readonly string UDEV_INSTALL_COMMAND =
+            $"echo '{UDEV_RULE}' | sudo tee {UDEV_RULE_FILE} > /dev/null && sudo udevadm control --reload-rules && sudo udevadm trigger";
+
         public static readonly string[] HANDSHAKE_PACKETS = {
             "04020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
             "04190000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
@@ -53,6 +61,33 @@ namespace Thor404Controller
             catch
             {
                 return null;
+            }
+        }
+
+        // without the udev rule, trying to get the device would return null,
+        // so just see if the device is listed in the reported devices instead
+        internal static List<HidDevice> GetCandidateHidDevices()
+        {
+            try
+            {
+                return DeviceList.Local.GetHidDevices(VENDOR_ID, PRODUCT_ID).ToList();
+            }
+            catch
+            {
+                return new List<HidDevice>();
+            }
+        }
+
+        internal static bool CanOpenHidDevice(HidDevice device)
+        {
+            try
+            {
+                using var stream = device.Open();
+                return true;
+            }
+            catch
+            {
+                return false;
             }
         }
     }

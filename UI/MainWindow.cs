@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Gtk;
 
 namespace Thor404Controller.UI
@@ -6,21 +5,31 @@ namespace Thor404Controller.UI
     partial class MainWindow
     {
         static readonly StringList DirectionsEntries = StringList.New(["Left", "Up"]);
-        private static byte _brightness = 12;
+        private static byte _brightness = 16;
         public static byte GetBrightness() => _brightness;
 
         static async Task RunChecks(ApplicationWindow win)
         {
             static Helpers.StartupIssue? getStartupIssue()
             {
-                if (!Helpers.IsCurrentProcessElevated())
+                var candidates = Usb.GetCandidateHidDevices();
+                if (candidates.Count == 0)
                 {
                     return new Helpers.StartupIssue(
-                        id: Helpers.StartupIssueEnum.Admin,
-                        title: "Root permissions not given",
-                        description: "Please authorise the program to launch an elevated process.",
-                        buttonText: "Grant Permissions");
+                        id: Helpers.StartupIssueEnum.DeviceNotFound,
+                        title: "Device not found",
+                        description: "Make sure you have plugged in the Thor 404 TKL keyboard.\nThis program is made only for that keyboard.",
+                        buttonText: "Retry");
                 }
+                if (!candidates.Any(Usb.CanOpenHidDevice))
+                {
+                    return new Helpers.StartupIssue(
+                        id: Helpers.StartupIssueEnum.Permissions,
+                        title: "Permissions not given",
+                        description: "This program needs a udev rule to access the keyboard.\nThis way it never has to run as root.",
+                        buttonText: "Retry");
+                }
+                // permissions are fine, so now pick the correct device
                 if (Usb.TryGetHidDevice() == null)
                 {
                     return new Helpers.StartupIssue(
@@ -39,7 +48,7 @@ namespace Thor404Controller.UI
 
             if (issueFound != null)
             {
-                var permsWarning = Box.New(Orientation.Vertical, 12);
+                var permsWarning = Box.New(Orientation.Vertical, 8);
                 permsWarning.Halign = Align.Center;
                 permsWarning.Valign = Align.Center;
 
@@ -52,6 +61,47 @@ namespace Thor404Controller.UI
                 message.Halign = Align.Center;
                 message.Justify = Justification.Center;
 
+                // udev only screen
+                var udevSteps = Box.New(Orientation.Vertical, 8);
+                udevSteps.Halign = Align.Center;
+
+                var stepsList = Label.New(
+                    "1. Open a terminal.\n" +
+                    "2. Click \"Copy Command\", paste it into the terminal and press Enter.\n" +
+                    "3. Enter your password if asked.\n" +
+                    "4. Click \"Retry\" below.\n" +
+                    "    If it still doesn't work, unplug and replug the keyboard first.");
+                stepsList.Halign = Align.Start;
+                stepsList.SetXalign(0);
+                stepsList.SetSelectable(false);
+
+                var commandBox = Label.New(Usb.UDEV_INSTALL_COMMAND);
+                commandBox.AddCssClass("monospace");
+                commandBox.SetWrap(true);
+                commandBox.SetWrapMode(Pango.WrapMode.Char);
+                commandBox.SetMaxWidthChars(60);
+                commandBox.SetXalign(0);
+                commandBox.SetSelectable(true);
+
+                var commandFrame = Frame.New(null);
+                commandFrame.SetChild(commandBox);
+
+                var copyButton = Button.NewWithLabel("Copy Command");
+                copyButton.OnClicked += async (_, _) =>
+                {
+                    copyButton.GetClipboard().SetText(Usb.UDEV_INSTALL_COMMAND);
+                    copyButton.SetLabel("Copied");
+                    await Task.Delay(1500);
+                    copyButton.SetLabel("Copy Command");
+                };
+
+                udevSteps.Append(stepsList);
+                udevSteps.Append(commandFrame);
+                udevSteps.Append(copyButton);
+                udevSteps.SetVisible(issueFound.Value.Id == Helpers.StartupIssueEnum.Permissions);
+
+                //
+
                 var retryButton = Button.NewWithLabel(issueFound.Value.BtnText);
 
                 var retryTaskCompletion = new TaskCompletionSource();
@@ -60,40 +110,7 @@ namespace Thor404Controller.UI
                 {
                     retryButton.SetSensitive(false);
 
-                    switch (issueFound.Value.Id)
-                    {
-                        // admin is a special case where `retryTaskCompletion` isn't fired,
-                        // because this code won't progress until the new process is ended.
-                        // once the elevated process exits, this process will end aswell
-                        case Helpers.StartupIssueEnum.Admin:
-                            // if Item1 is true, Item2 is the new process asking to be elevated
-                            (bool, Process) elevationResult = Helpers.TryStartElevated();
-                            if (elevationResult.Item1)
-                            {
-                                // hide this window visually and let the new process
-                                // show the pkexec authorisation screen
-                                win.Hide();
-                                win?.Dispose();
-                                Console.WriteLine("Original window hidden and disposed");
-
-                                await elevationResult.Item2.WaitForExitAsync();
-                                elevationResult.Item2?.Dispose();
-
-                                // user elevated priviledges (or didn't) for a new process of this executable
-                                // continuing here would run this instance hidden in the background
-                                Environment.Exit(0);
-                            }
-                            break;
-                        case Helpers.StartupIssueEnum.DeviceNotFound:
-                            if (Usb.TryGetHidDevice() != null)
-                            {
-                                issueFound = null;
-                                retryTaskCompletion.TrySetResult();
-                            }
-                            break;
-                    }
-
-                    // after processing the issue, check for any other issues
+                    // check for any issues again, the user may have fixed the previous one
                     issueFound = getStartupIssue();
 
                     if (issueFound != null)
@@ -101,6 +118,7 @@ namespace Thor404Controller.UI
                         // issue still found, update the UI with the latest details
                         title.SetMarkup($"<span size=\"x-large\" weight=\"bold\">{issueFound.Value.Title}</span>");
                         message.SetText(issueFound.Value.Description);
+                        udevSteps.SetVisible(issueFound.Value.Id == Helpers.StartupIssueEnum.Permissions);
                         retryButton.SetLabel(issueFound.Value.BtnText);
                     }
                     else
@@ -115,6 +133,7 @@ namespace Thor404Controller.UI
 
                 permsWarning.Append(title);
                 permsWarning.Append(message);
+                permsWarning.Append(udevSteps);
                 permsWarning.Append(retryButton);
 
                 win.SetChild(permsWarning);
@@ -135,7 +154,7 @@ namespace Thor404Controller.UI
             win.SetResizable(false);
 
             // before the actual gui is shown to the user,
-            // run checks for admin, device, etc.
+            // run checks for permissions, device, etc.
             await RunChecks(win);
             Console.WriteLine("Checks passed, now creating the GUI");
 
