@@ -13,6 +13,7 @@
     <PackageReference Include="GirCore.Gio-2.0" Version="0.7.0" />
     <PackageReference Include="GirCore.GLib-2.0" Version="0.7.0" />
     <PackageReference Include="GirCore.GObject-2.0" Version="0.7.0" />
+    <PackageReference Include="GirCore.Adw-1" Version="0.7.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 

@@ -48,7 +48,7 @@ namespace Thor404Controller.UI
 
             if (issueFound != null)
             {
-                var permsWarning = Box.New(Orientation.Vertical, 8);
+                var permsWarning = Box.New(Orientation.Vertical, 12);
                 permsWarning.Halign = Align.Center;
                 permsWarning.Valign = Align.Center;
 
@@ -244,7 +244,7 @@ namespace Thor404Controller.UI
                 1
             );
 
-            speedScale.SetValue(12);
+            speedScale.SetValue(8);
             speedScale.SetHexpand(true);
             speedScale.SetDrawValue(true);
 

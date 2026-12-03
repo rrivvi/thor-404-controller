@@ -11,7 +11,7 @@ namespace Thor404Controller
 
         protected static void Main()
         {
-            var app = Application.New("controller.thor404", Gio.ApplicationFlags.DefaultFlags);
+            var app = Adw.Application.New("controller.thor404", Gio.ApplicationFlags.DefaultFlags);
 
             app.OnActivate += async (_, _) =>
             {
