@@ -1,4 +1,3 @@
-
 using HidSharp;
 
 namespace Thor404Controller
@@ -6,11 +5,12 @@ namespace Thor404Controller
     partial class Usb
     {
         public const int VENDOR_ID = 0x331A;
-        public const int PRODUCT_ID = 0x501C;
+        public static readonly int[] PRODUCT_IDs = [0x501C];
 
         public const string UDEV_RULE_FILE = "/etc/udev/rules.d/70-thor404.rules";
-        public static readonly string UDEV_RULE =
-            $"KERNEL==\"hidraw*\", SUBSYSTEM==\"hidraw\", ATTRS{{idVendor}}==\"{VENDOR_ID:x4}\", ATTRS{{idProduct}}==\"{PRODUCT_ID:x4}\", TAG+=\"uaccess\"";
+
+        public static readonly string UDEV_RULE = string.Join("\n", PRODUCT_IDs.Select(productId =>
+            $"KERNEL==\"hidraw*\", SUBSYSTEM==\"hidraw\", ATTRS{{idVendor}}==\"{VENDOR_ID:x4}\", ATTRS{{idProduct}}==\"{productId:x4}\", TAG+=\"uaccess\""));
 
         // command ran by user to add the rule
         public static readonly string UDEV_INSTALL_COMMAND =
@@ -55,7 +55,7 @@ namespace Thor404Controller
         {
             try
             {
-                return DeviceList.Local.GetHidDevices(VENDOR_ID, PRODUCT_ID)
+                return EnumerateHidDevices()
                     .FirstOrDefault(d => d.GetMaxFeatureReportLength() == 65); // 64 + 1, otherwise it sometimes selects the wrong device
             }
             catch
@@ -70,13 +70,15 @@ namespace Thor404Controller
         {
             try
             {
-                return DeviceList.Local.GetHidDevices(VENDOR_ID, PRODUCT_ID).ToList();
+                return EnumerateHidDevices().ToList();
             }
             catch
             {
                 return new List<HidDevice>();
             }
         }
+
+        private static IEnumerable<HidDevice> EnumerateHidDevices() => PRODUCT_IDs.SelectMany(productId => DeviceList.Local.GetHidDevices(VENDOR_ID, productId));
 
         internal static bool CanOpenHidDevice(HidDevice device)
         {
