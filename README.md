@@ -9,7 +9,17 @@ You can switch to the [main branch](https://github.com/rrivvi/thor-404-controlle
 
 Device Info reported by UsbView (usbview.exe from Windows SDK Debugging Tools): https://github.com/rrivvi/thor-404-controller/blob/resources/USB%20Device%20Info.md
 
+Known VENDOR_ID:PRODUCT_ID variants:
+- 0x331A:0x501C
+- 0x331A:0x501B
 
+Known product IDs:
+- NKG-2069 - Black, Gateron Yellow Pro, US
+- NKG-2070 - White, Gateron Yellow Pro, US
+- NKG-2071 - Black, Kailh Box Brown V2, US
+- NKG-2072 - White, Kailh Box Brown V2, US
+- NKG-2183 - Black, Gateron Yellow Pro, German
+- NKG-2184 - Black, Kailh Box Brown V2, German
 
 ## Capturing Packets
 
