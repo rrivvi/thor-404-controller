@@ -1,5 +1,5 @@
-# Genesis Thor 404 TKL RGB Controller for Linux
-Control RGB lighting on the Genesis Thor 404 TKL keyboard under Linux.<br>
+# Genesis Thor 404 TKL LED RGB Controller for Linux
+Control RGB lighting on the Genesis Thor 404 TKL`(0x331A:0x501C)` keyboard under Linux.<br>
 
 ---
 
@@ -21,7 +21,7 @@ Supports:
 
 ### ❗ Tested on the `NKG-2070 0x331A:0x501C` variant
 **NKG-2070** is the **White, Gateron Yellow Pro, US** Layout.<br>
-This software explicitly targets `0x331A:0x501C` and will refuse to run on any other VENDOR_ID:PRODUCT_ID configurations
+This software explicitly targets `0x331A:0x501C` and will refuse to run on any other VENDOR_ID:PRODUCT_ID configurations, due to me not having a `0x331A:0x501B` variant to test this on
 
 Instructions:
 
