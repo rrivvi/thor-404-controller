@@ -35,6 +35,21 @@ Instructions:
 
 ---
 
+### Building from Source
+
+Build and run it like any other .NET 10 software:
+
+1. Restore Packages
+```
+dotnet restore
+```
+2. Build & Run
+```
+dotnet run
+```
+
+---
+
 ### Notes
 
 > [!tip]
