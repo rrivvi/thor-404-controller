@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using HidSharp;
 using Newtonsoft.Json.Linq;
 
@@ -58,6 +59,84 @@ namespace Thor404Controller
             return Convert.ToHexString(packet).ToLower();
         }
 
+        // i don't know the actual limits for these, but these seem to be safe boudnaries
+        public const int MACRO_SLOTS = 100; // *4=400
+        public const int MACRO_MAX_ACTIONS = 1000;
+        private const int MACRO_MAX_PACKETS = 255;
+        private const int PACKET_SIZE = 64;
+
+        public static List<string> BuildMacroPacket(
+            IReadOnlyDictionary<int, IReadOnlyList<MacroAction>> macros)
+        {
+            const int tableSize = MACRO_SLOTS * 4;
+            const int headerSize = 8;
+
+            var used = macros
+                .Where(macro => macro.Value.Count > 0)
+                .OrderBy(macro => macro.Key)
+                .ToList();
+
+            foreach (var (slot, actions) in used)
+            {
+                if (slot < 0 || slot >= MACRO_SLOTS)
+                {
+                    throw new ArgumentException($"BuildMacroPacket BAD SLOT: {slot}");
+                }
+
+                if (actions.Count > MACRO_MAX_ACTIONS)
+                {
+                    throw new ArgumentException($"BuildMacroPacket: slot {slot} has more than {MACRO_MAX_ACTIONS} actions");
+                }
+            }
+
+            int length = tableSize + used.Sum(macro => headerSize + macro.Value.Count * 4);
+
+            // matches every capture: enough packets for the data, plus one
+            int packetCount = (length + PACKET_SIZE - 1) / PACKET_SIZE + 1;
+
+            if (packetCount > MACRO_MAX_PACKETS)
+            {
+                throw new ArgumentException("BuildMacroPacket: macros are too large in total");
+            }
+
+            byte[] block = new byte[packetCount * PACKET_SIZE];
+            int offset = tableSize;
+
+            void Write(int at, uint value) => BinaryPrimitives.WriteUInt32LittleEndian(block.AsSpan(at), value);
+
+            foreach (var (slot, actions) in used)
+            {
+                Write(slot * 4, (uint)offset);
+                Write(offset, (uint)actions.Count);
+                offset += headerSize;
+
+                foreach (MacroAction action in actions)
+                {
+                    Write(offset, action.Value);
+                    offset += 4;
+                }
+            }
+
+            block[^2] = 0xAA;
+            block[^1] = 0x55;
+
+            return block
+                .Chunk(PACKET_SIZE)
+                .Select(chunk => Convert.ToHexString(chunk).ToLower())
+                .ToList();
+        }
+
+        public static string BuildMacroCommandPacket(int packetCount)
+        {
+            byte[] packet = new byte[PACKET_SIZE];
+
+            packet[0] = 0x04;
+            packet[1] = 0x15;
+            packet[8] = checked((byte)packetCount);
+
+            return Convert.ToHexString(packet).ToLower();
+        }
+
         // constructs the repeating 80RRGGBB per-key hex
         public static List<string> BuildCustomFramePackets(
         JObject keymap,
@@ -104,10 +183,14 @@ namespace Thor404Controller
                 List<JToken> blocks = new();
 
                 if (info["capture"] != null)
+                {
                     blocks.Add(info["capture"]!);
+                }
 
                 if (info["extra_dwords"] is JArray extras)
+                {
                     blocks.AddRange(extras);
+                }
 
                 foreach (JObject block in blocks)
                 {
@@ -115,7 +198,9 @@ namespace Thor404Controller
                     int? dword = block["dword"]?.Value<int>();
 
                     if (line == null || dword == null)
+                    {
                         continue;
+                    }
 
                     int rowIndex = line.Value - 12;
 
@@ -141,14 +226,54 @@ namespace Thor404Controller
         private static string ValidateRgb(string rgb)
         {
             if (string.IsNullOrWhiteSpace(rgb))
+            {
                 throw new ArgumentException("ValidateRgb EMPTY VALUE.");
+            }
 
             rgb = rgb.Trim().TrimStart('#');
 
             if (rgb.Length != 6 || !System.Text.RegularExpressions.Regex.IsMatch(rgb, "^[0-9A-Fa-f]{6}$"))
+            {
                 throw new ArgumentException($"ValidateRgb BAD VALUE: {rgb}");
+            }
 
             return rgb.ToUpper();
+        }
+
+        // sends but also returns the response, errors arent ignored
+        public static byte[] SendCommand(HidStream stream, string payloadHex)
+        {
+            SendData(stream, payloadHex);
+            Thread.Sleep(10);
+
+            byte[] response = new byte[PACKET_SIZE + 1];
+            stream.GetFeature(response);
+
+            byte[] reply = response[1..]; // drop the report ID
+            byte[] sent = Convert.FromHexString(payloadHex);
+
+            // responses echo the command and change byte 3 to 1
+            if (reply[0] != sent[0] || reply[1] != sent[1] || reply[3] != 0x01)
+            {
+                throw new IOException($"keyboard rejected command {payloadHex[..4]}, reply: {Convert.ToHexString(reply, 0, 8).ToLower()}");
+            }
+
+            return reply;
+        }
+
+        // sends a packet without asking for a reply
+        public static void SendData(HidStream stream, string payloadHex)
+        {
+            byte[] payload = Convert.FromHexString(payloadHex);
+
+            // 64 + 1
+            byte[] buffer = new byte[payload.Length + 1];
+
+            Array.Copy(payload, 0, buffer, 1, payload.Length);
+
+            Console.WriteLine(payloadHex);
+
+            stream.SetFeature(buffer);
         }
 
         public static void SendPacket(HidStream stream, string payloadHex)

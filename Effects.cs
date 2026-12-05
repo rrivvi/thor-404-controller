@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using HidSharp;
 
 namespace Thor404Controller
@@ -114,6 +115,62 @@ namespace Thor404Controller
                 {
                     Packet.SendPacket(stream, packet);
                     Thread.Sleep(10);
+                }
+            }
+        }
+
+        // overrides current macros
+        internal static void ApplyMacro(IReadOnlyDictionary<int, IReadOnlyList<MacroAction>> macros)
+        {
+            // built first, so that invalid input fails before anything is sent
+            List<string> dataPackets = Packet.BuildMacroPacket(macros);
+
+            Console.WriteLine();
+            Console.WriteLine("APPLYING MACROS");
+            foreach (var (slot, actions) in macros.OrderBy(macro => macro.Key))
+            {
+                Console.WriteLine($"   slot {slot}: {actions.Count} actions");
+            }
+            Console.WriteLine("   data packets: " + dataPackets.Count);
+            Console.WriteLine();
+
+            HidDevice? device = Usb.TryGetHidDevice();
+
+            if (device == null)
+            {
+                throw new Exception("keyboard not found");
+            }
+
+            using (HidStream stream = device.Open())
+            {
+                Packet.SendCommand(stream, Usb.MACRO_BEGIN_PACKET);
+                Thread.Sleep(10);
+
+                // similar to gamemode, some packet must be sent here, even a random one
+                Packet.SendCommand(stream, "dfbf0a53280af765a8a9fcef7c1441cd22a44db48b53c11571c44644eb83c4d93f8dd557f713790b377b0b374da873708a7b9e4550992b216d6f6773a7747c0b");
+                Thread.Sleep(10);
+
+                Packet.SendCommand(stream, Usb.MACRO_APPLY_PACKET);
+                Thread.Sleep(10);
+
+                Packet.SendCommand(stream, Packet.BuildMacroCommandPacket(dataPackets.Count));
+                Thread.Sleep(10);
+
+                foreach (string packet in dataPackets)
+                {
+                    Packet.SendData(stream, packet);
+                    Thread.Sleep(10);
+                }
+
+                byte[] reply = Packet.SendCommand(stream, Usb.MACRO_APPLY_PACKET);
+
+                // the keyboard answers with the byte sum of the data it received
+                uint expected = (uint)dataPackets.Sum(packet => Convert.FromHexString(packet).Sum(b => (long)b));
+                uint actual = BinaryPrimitives.ReadUInt32LittleEndian(reply.AsSpan(4));
+
+                if (actual != expected)
+                {
+                    throw new IOException($"macro checksum mismatch: expected {expected:x8}, got {actual:x8}");
                 }
             }
         }

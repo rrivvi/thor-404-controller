@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Gtk;
 
 namespace Thor404Controller.UI
@@ -347,6 +348,10 @@ namespace Thor404Controller.UI
             var notebook = Notebook.New();
             notebook.AppendPage(main, Label.New("Lighting"));
             notebook.AppendPage(CreateGamemodePage(), Label.New("Game Mode"));
+            if (Debugger.IsAttached)
+            {
+                notebook.AppendPage(CreateMacroPage(), Label.New("Macro"));
+            }
             notebook.AppendPage(CreateGithubPage(), Label.New("About"));
             win.SetChild(notebook);
 
@@ -528,6 +533,35 @@ namespace Thor404Controller.UI
                 "This software is licensed under the <b>Unlicense</b>.\n" +
                 "Source code is available on GitHub at " +
                 "<a href=\"https://github.com/rrivvi/thor-404-controller\">rrivvi/thor-404-controller</a>."
+            );
+
+            noteLabel.UseMarkup = true;
+            noteLabel.Wrap = true;
+
+            options.Append(noteLabel);
+            frame.SetChild(options);
+
+            page.Append(frame);
+            return page;
+        }
+
+        static Widget CreateMacroPage()
+        {
+            var page = Box.New(Orientation.Vertical, 12);
+            page.SetMarginTop(12);
+            page.SetMarginBottom(12);
+            page.SetMarginStart(12);
+            page.SetMarginEnd(12);
+
+            var frame = Frame.New("Macro");
+            var options = Box.New(Orientation.Vertical, 10);
+            options.SetMarginTop(12);
+            options.SetMarginBottom(12);
+            options.SetMarginStart(12);
+            options.SetMarginEnd(12);
+
+            var noteLabel = Label.New(
+                "work in progress"
             );
 
             noteLabel.UseMarkup = true;
