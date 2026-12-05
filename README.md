@@ -25,11 +25,13 @@ Known product IDs:
 
 ### Captured Data
 
-- Captured fragment data for each preset (other settings unchanged): https://github.com/rrivvi/thor-404-controller/tree/resources/effects_txt
+- Captured fragment data for each preset: https://github.com/rrivvi/thor-404-controller/tree/resources/effects_txt
 
-- Captured fragment data for key groups (custom preset): https://github.com/rrivvi/thor-404-controller/tree/resources/custom_txt
+- Captured fragment data for groups of keys: https://github.com/rrivvi/thor-404-controller/tree/resources/custom_txt
 
-- Captured fragment data for each singular key (custom preset): https://github.com/rrivvi/thor-404-controller/tree/resources/custom_each_key_txt/keys_txt
+- Captured fragment data for each singular key (the "custom" preset): https://github.com/rrivvi/thor-404-controller/tree/resources/custom_each_key_txt/keys_txt
+
+- Captured fragment data for different macro scenarios and quantities (with small notes): https://github.com/rrivvi/thor-404-controller/tree/resources/macro_txt
 
 ### How-to
 
