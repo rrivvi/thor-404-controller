@@ -4,23 +4,18 @@ Control RGB lighting on the Genesis Thor 404 TKL`(0x331A:0x501C)` keyboard under
 ---
 
 Supports:
-- Per-key mode (officially called the "Custom" preset)
+- Coloring per-key (officially called the "Custom" preset)
 - Select any RGB colour
 - All official preset modes
 - All official brightness & speed levels
-
-### Screenshots
-<img width="404" height="327" alt="image" src="https://github.com/user-attachments/assets/5430db18-53c0-454d-a311-0ac9db17316e" />
-<br>
-<img width="575" height="328" alt="image" src="https://github.com/user-attachments/assets/ebd96ea1-38c6-4401-bd0f-3e8f8a189c4e" />
-
+- Disabling `Win`, `Alt+F4` and `Alt+Tab` (officially called "Game Mode")
 
 ---
 
 ### Usage
 
-### ❗ Tested on the `NKG-2070 0x331A:0x501C` variant
-**NKG-2070** is the **White, Gateron Yellow Pro, US** Layout.<br>
+### ❗Tested on **NKG-2070**.
+It is the **White, Gateron Yellow Pro, US** Layout.<br>
 This software explicitly targets `0x331A:0x501C` and will refuse to run on any other VENDOR_ID:PRODUCT_ID configurations, due to me not having a `0x331A:0x501B` variant to test this on
 
 Instructions:
@@ -31,7 +26,12 @@ Instructions:
 
 3. Open the `Thor404Controller` program, and follow displayed instructions
 
-</details>
+---
+
+### Screenshots
+<img width="646" height="543" alt="Screenshot From 2026-12-05 01-37-44" src="https://github.com/user-attachments/assets/d2b34e60-9efa-44e0-8b60-bf2689821fc9" />
+<img width="646" height="543" alt="Screenshot From 2026-12-05 01-37-52" src="https://github.com/user-attachments/assets/21292624-305f-4043-9542-44f2e0fc0b23" />
+<img width="920" height="528" alt="Screenshot From 2026-12-05 01-39-56" src="https://github.com/user-attachments/assets/4740ea53-3b6a-4c30-a97a-c89d71f65ac0" />
 
 ---
 
@@ -59,4 +59,4 @@ dotnet run
 ---
 
 Licensed under the [Unlicense](https://github.com/rrivvi/thor-404-controller/blob/main/LICENSE)<br>
-Anyone is free to copy or make their own version of this software
+Anyone is free to copy or make their own version of this software, or make their own based on this one
