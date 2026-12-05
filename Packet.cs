@@ -38,6 +38,26 @@ namespace Thor404Controller
             return Convert.ToHexString(packet).ToLower();
         }
 
+        public static string BuildGamemodePacket(
+            bool enableGamemode,
+            bool disableAltTab,
+            bool disableAltF4,
+            bool disableWin)
+        {
+            byte[] packet = new byte[64];
+
+            packet[0] = 0x0a;
+            packet[1] = enableGamemode ? (byte)0x01 : (byte)0x00;
+            packet[2] = disableAltTab ? (byte)0x01 : (byte)0x00;
+            packet[3] = disableAltF4 ? (byte)0x01 : (byte)0x00;
+            packet[4] = disableWin ? (byte)0x01 : (byte)0x00;
+
+            packet[62] = 0xAA;
+            packet[63] = 0x55;
+
+            return Convert.ToHexString(packet).ToLower();
+        }
+
         // constructs the repeating 80RRGGBB per-key hex
         public static List<string> BuildCustomFramePackets(
         JObject keymap,

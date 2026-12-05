@@ -35,7 +35,7 @@ namespace Thor404Controller
             {
                 List<string> packets = new();
 
-                packets.AddRange(Usb.HANDSHAKE_PACKETS);
+                packets.AddRange(Usb.EFFECT_HANDSHAKE_PACKETS);
                 packets.AddRange(Usb.COMMON_PREFIX_PACKETS);
 
                 if (isCustomPerKey)
@@ -59,6 +59,52 @@ namespace Thor404Controller
                         brightness,
                         speed,
                         direction
+                    )
+                );
+
+                packets.AddRange(Usb.FINALIZE_PACKETS);
+
+                foreach (string packet in packets)
+                {
+                    Packet.SendPacket(stream, packet);
+                    Thread.Sleep(10);
+                }
+            }
+        }
+
+        public static void ApplyGamemode(
+            bool enableGamemode,
+            bool disableAltTab,
+            bool disableAltF4,
+            bool disableWin)
+        {
+            Console.WriteLine();
+            Console.WriteLine("APPLYING GAMEMODE");
+            Console.WriteLine("   enable: " + enableGamemode);
+            Console.WriteLine("   disable Alt+Tab: " + disableAltTab);
+            Console.WriteLine("   disable Alt+F4: " + disableAltF4);
+            Console.WriteLine("   disable Win: " + disableWin);
+            Console.WriteLine();
+
+            HidDevice? device = Usb.TryGetHidDevice();
+
+            if (device == null)
+            {
+                throw new Exception("keyboard not found");
+            }
+
+            using (HidStream stream = device.Open())
+            {
+                List<string> packets = new();
+
+                packets.AddRange(Usb.GAMEMODE_HANDSHAKE_PACKETS);
+
+                packets.Add(
+                    Packet.BuildGamemodePacket(
+                        enableGamemode,
+                        disableAltTab,
+                        disableAltF4,
+                        disableWin
                     )
                 );
 
