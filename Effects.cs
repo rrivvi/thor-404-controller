@@ -112,7 +112,6 @@ namespace Thor404Controller
 
                 foreach (string packet in packets)
                 {
-                    Console.WriteLine(packet);
                     Packet.SendPacket(stream, packet);
                     Thread.Sleep(10);
                 }
