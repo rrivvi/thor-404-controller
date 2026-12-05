@@ -62,7 +62,7 @@ namespace Thor404Controller
                     )
                 );
 
-                packets.AddRange(Usb.FINALIZE_PACKETS);
+                packets.AddRange(Usb.EFFECT_FINALIZE_PACKETS);
 
                 foreach (string packet in packets)
                 {
@@ -108,10 +108,11 @@ namespace Thor404Controller
                     )
                 );
 
-                packets.AddRange(Usb.FINALIZE_PACKETS);
+                packets.AddRange(Usb.GAMEMODE_FINALIZE_PACKETS);
 
                 foreach (string packet in packets)
                 {
+                    Console.WriteLine(packet);
                     Packet.SendPacket(stream, packet);
                     Thread.Sleep(10);
                 }
