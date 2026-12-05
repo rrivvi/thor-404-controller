@@ -460,7 +460,9 @@ namespace Thor404Controller.UI
             var altF4 = CheckButton.NewWithLabel("Disable Alt+F4");
             var winKey = CheckButton.NewWithLabel("Disable Win");
 
-            var noteLabel = Label.New("Note: Checking either \"Alt+F4\" or \"Alt+Tab\" will both result in the Alt key not being pressable.\nThis is the same behaviour as the official software.");
+            var noteLabel = Label.New("Note: The following behaviour is the same as the official software's.\n" +
+            "Checking \"Alt+F4\" will disable both Alt and F4.\n" +
+            "Checking \"Alt+Tab\" will disable both Alt and Tab.");
 
             // these options only matter while game mode is on
             void SyncSensitivity()
