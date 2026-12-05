@@ -11,7 +11,7 @@ namespace Thor404Controller.UI
             ApplyCss();
 
             var window = ApplicationWindow.New(app);
-            window.SetTitle("Thor 404: Custom Configuration");
+            window.SetTitle("Thor 404 TKL: Custom Configuration");
             window.SetDefaultSize(914, 520);
             window.SetResizable(false);
 
