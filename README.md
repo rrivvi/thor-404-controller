@@ -5,10 +5,12 @@ Control RGB lighting on the Genesis Thor 404 TKL`(0x331A:0x501C)` keyboard under
 
 Supports:
 - Coloring per-key (officially called the "Custom" preset)
-- Select any RGB colour
+- Selecting any RGB colour
 - All official preset modes
 - All official brightness & speed levels
 - Disabling `Win`, `Alt+F4` and `Alt+Tab` (officially called "Game Mode")
+- Creating multiple macros and binding them
+- Assigning actions to keys (including disabling them)
 
 ---
 
@@ -29,9 +31,9 @@ Instructions:
 ---
 
 ### Screenshots
-<img width="646" height="543" alt="Screenshot From 2026-12-05 01-37-44" src="https://github.com/user-attachments/assets/d2b34e60-9efa-44e0-8b60-bf2689821fc9" />
-<img width="646" height="543" alt="Screenshot From 2026-12-05 01-37-52" src="https://github.com/user-attachments/assets/21292624-305f-4043-9542-44f2e0fc0b23" />
-<img width="920" height="528" alt="Screenshot From 2026-12-05 01-39-56" src="https://github.com/user-attachments/assets/4740ea53-3b6a-4c30-a97a-c89d71f65ac0" />
+<img width="916" height="624" alt="image" src="https://github.com/user-attachments/assets/a184f6d4-3772-4658-9b40-a3a2a183ee09" />
+<img width="916" height="624" alt="image" src="https://github.com/user-attachments/assets/56bef292-d2ff-4bde-b9a3-c76b4aed153d" />
+<img width="916" height="624" alt="image" src="https://github.com/user-attachments/assets/c9c9b3c9-bc82-4e25-bf11-698be361df3f" />
 
 ---
 
@@ -46,6 +48,11 @@ dotnet restore
 2. Build & Run
 ```
 dotnet run
+```
+
+**To run tests:**
+```
+dotnet test Thor404Controller.Tests
 ```
 
 ---
