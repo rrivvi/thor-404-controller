@@ -4,7 +4,7 @@ namespace Thor404Controller.UI
 {
     partial class MainWindow
     {
-        static Widget CreateGamemodePage()
+        static Widget CreateGamemodePage(ProfileStore profiles)
         {
             var page = Box.New(Orientation.Vertical, 12);
             page.SetMarginTop(12);
@@ -52,6 +52,7 @@ namespace Thor404Controller.UI
             apply.OnClicked += async (_, _) =>
             {
                 apply.SetSensitive(false);
+                bool applied = false;
                 try
                 {
                     Effects.ApplyGamemode(
@@ -59,14 +60,48 @@ namespace Thor404Controller.UI
                         altTab.GetActive(),
                         altF4.GetActive(),
                         winKey.GetActive());
+                    applied = true;
                 }
                 catch (Exception e)
                 {
                     Console.WriteLine("`Effects.ApplyGamemode` failed:\n\n" + e.Message + "\n\n" + e.StackTrace + "\n\n");
                 }
+
+                if (applied)
+                {
+                    profiles.Current.GameMode = new GameModeProfile
+                    {
+                        Enabled = enable.GetActive(),
+                        DisableAltTab = altTab.GetActive(),
+                        DisableAltF4 = altF4.GetActive(),
+                        DisableWin = winKey.GetActive()
+                    };
+                    try
+                    {
+                        profiles.Save();
+                    }
+                    catch (Exception e)
+                    {
+                        Console.WriteLine("Could not save profile after applying game mode: " + e.Message);
+                    }
+                }
+
                 await Task.Delay(1000);
                 apply.SetSensitive(true);
             };
+
+            void LoadProfile()
+            {
+                GameModeProfile settings = profiles.Current.GameMode;
+                enable.SetActive(settings.Enabled);
+                altTab.SetActive(settings.DisableAltTab);
+                altF4.SetActive(settings.DisableAltF4);
+                winKey.SetActive(settings.DisableWin);
+                SyncSensitivity();
+            }
+
+            profiles.ProfileChanged += LoadProfile;
+            LoadProfile();
 
             page.Append(frame);
             page.Append(apply);

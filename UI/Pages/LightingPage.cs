@@ -4,7 +4,7 @@ namespace Thor404Controller.UI
 {
     partial class MainWindow
     {
-        static Widget CreateLightingPage(Application app, Window? win = null)
+        static Widget CreateLightingPage(Application app, Window? win, ProfileStore profiles)
         {
             // 
             var page = Box.New(Orientation.Vertical, 12);
@@ -126,7 +126,7 @@ namespace Thor404Controller.UI
             Button perKeyButton = Button.NewWithLabel("Customize per-key lighting");
             perKeyButton.OnClicked += (_, _) =>
             {
-                var editor = CustomEditorWindow.CreateWindow(app, win);
+                var editor = CustomEditorWindow.CreateWindow(app, win, profiles);
                 editor.Present();
             };
 
@@ -164,6 +164,7 @@ namespace Thor404Controller.UI
                 byte speedValue = (byte)speedScale.GetValue();
                 Effects.DirectionEnum selectedDirection = Enum.Parse<Effects.DirectionEnum>(DirectionsEntries.GetString(directionDropdown.GetSelected())!);
 
+                bool applied = false;
                 try
                 {
                     Effects.ApplyEffect(
@@ -174,10 +175,35 @@ namespace Thor404Controller.UI
                         speedValue,
                         selectedDirection
                     );
+                    applied = true;
                 }
                 catch (Exception e)
                 {
                     Console.WriteLine("`Effects.ApplyEffect` failed:\n\n" + e.Message + "\n\n" + e.StackTrace + "\n\n");
+                }
+
+                if (applied)
+                {
+                    profiles.Current.Lighting = new LightingProfile
+                    {
+                        Effect = (int)selectedPreset,
+                        Color = rgb,
+                        Multicolor = enableMulticolor,
+                        Brightness = brightnessValue,
+                        Speed = speedValue,
+                        Direction = (int)selectedDirection
+                    };
+
+                    _brightness = brightnessValue;
+                    
+                    try
+                    {
+                        profiles.Save();
+                    }
+                    catch (Exception e)
+                    {
+                        Console.WriteLine("Could not save profile after applying lighting: " + e.Message);
+                    }
                 }
 
                 await Task.Delay(1000);
@@ -272,8 +298,58 @@ namespace Thor404Controller.UI
             {
                 ToggleEnabledStates((Effects.EffectsEnum)presetsDropdown.GetSelected());
             };
+
+            void LoadProfile()
+            {
+                LightingProfile settings = profiles.Current.Lighting;
+                var effect = Enum.IsDefined(typeof(Effects.EffectsEnum), settings.Effect)
+                    ? (Effects.EffectsEnum)settings.Effect
+                    : Effects.EffectsEnum.Disabled;
+
+                presetsDropdown.SetSelected((uint)effect);
+
+                string color = settings.Color is { Length: 6 } savedColor && savedColor.All(Uri.IsHexDigit)
+                    ? savedColor
+                    : "000000";
+                using var rgba = new Gdk.RGBA
+                {
+                    Red = Convert.ToByte(color.Substring(0, 2), 16) / 255f,
+                    Green = Convert.ToByte(color.Substring(2, 2), 16) / 255f,
+                    Blue = Convert.ToByte(color.Substring(4, 2), 16) / 255f,
+                    Alpha = 1f
+                };
+                colorPicker.SetRgba(rgba);
+
+                multicolorCheck.SetActive(settings.Multicolor);
+                brightnessScale.SetValue(Math.Clamp(settings.Brightness, 0, 16));
+                _brightness = (byte)brightnessScale.GetValue();
+                speedScale.SetValue(Math.Clamp(settings.Speed, 0, 16));
+
+                ToggleEnabledStates(effect);
+
+                string desiredDirection = settings.Direction is >= 0 and <= 3
+                    ? ((Effects.DirectionEnum)settings.Direction).ToString()
+                    : Effects.DirectionEnum.Left.ToString();
+                    
+                if (DirectionsEntries.GetString(0) == desiredDirection)
+                {
+                    directionDropdown.SetSelected(0);
+                }
+                else if (DirectionsEntries.GetString(1) == desiredDirection)
+                {
+                    directionDropdown.SetSelected(1);
+                }
+                else
+                {
+                    directionDropdown.SetSelected(0);
+                }
+
+                Program.customColorsPairs = new Dictionary<string, string>(profiles.Current.CustomColors);
+            }
+
+            profiles.ProfileChanged += LoadProfile;
             // also call it now so that the state is correct on startup 
-            ToggleEnabledStates((Effects.EffectsEnum)presetsDropdown.GetSelected());
+            LoadProfile();
 
             //
 

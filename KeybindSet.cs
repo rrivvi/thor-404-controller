@@ -28,6 +28,28 @@ namespace Thor404Controller
 
         public Keybind Resolve() => _resolve();
 
+        internal ProfileKeybind Export() => new()
+        {
+            Group = Group,
+            Description = Description,
+            Bytes = Resolve().ToBytes(),
+            MacroSlot = MacroItem?.Slot
+        };
+
+        internal static KeybindSpec Restore(ProfileKeybind saved, MacroLibrary library)
+        {
+            Keybind keybind = Keybind.FromBytes(saved.Bytes);
+            MacroItem? macro = saved.MacroSlot is int slot
+                ? library.Macros.FirstOrDefault(item => item.Slot == slot)
+                : null;
+
+            return new KeybindSpec(
+                saved.Group,
+                () => saved.Description,
+                () => keybind,
+                macro);
+        }
+
         private static KeybindSpec Create(string group, Func<string> describe, Func<Keybind> resolve, MacroItem? macro = null)
         {
             var spec = new KeybindSpec(group, describe, resolve, macro);
@@ -136,6 +158,19 @@ namespace Thor404Controller
         public void Reset(string keyName) => _binds.Remove(keyName);
 
         public void Clear() => _binds.Clear();
+
+        internal void Replace(IReadOnlyDictionary<string, ProfileKeybind> saved, MacroLibrary library)
+        {
+            _binds.Clear();
+            foreach (var (keyName, keybind) in saved)
+            {
+                KeyIndex(keyName);
+                _binds[keyName] = KeybindSpec.Restore(keybind, library);
+            }
+        }
+
+        internal Dictionary<string, ProfileKeybind> Export() =>
+            _binds.ToDictionary(entry => entry.Key, entry => entry.Value.Export());
 
         public List<string> RemoveMissingMacros(MacroLibrary library)
         {

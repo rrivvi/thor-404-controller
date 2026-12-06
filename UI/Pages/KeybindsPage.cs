@@ -7,7 +7,7 @@ namespace Thor404Controller.UI
         private static bool _keybindsCssLoaded;
 
         // `library` is shared with the Macro tab, the macros are picked from it
-        static Widget CreateKeybindsPage(MacroLibrary library)
+        static Widget CreateKeybindsPage(MacroLibrary library, ProfileStore profiles)
         {
             LoadKeybindsCss();
 
@@ -246,6 +246,9 @@ namespace Thor404Controller.UI
                 resetAll.SetSensitive(!busy);
             }
 
+            var previousCanSwitchProfile = profiles.CanSwitchProfile;
+            profiles.CanSwitchProfile = () => !isBusy && (previousCanSwitchProfile?.Invoke() ?? true);
+
             functionDropdown.OnNotify += (_, _) =>
             {
                 UpdateVisibleRow();
@@ -257,18 +260,38 @@ namespace Thor404Controller.UI
             async Task ChangeAndApply(Action change, Action undo, string done)
             {
                 SetBusy(true);
+                bool applied = false;
 
                 try
                 {
                     change();
 
                     Dictionary<int, Keybind> keybinds = binds.ToDictionary(library);
+                    var appliedKeybinds = binds.Export();
                     await Task.Run(() => Effects.ApplyKeybind(keybinds));
+                    applied = true;
+
+                    if (applied)
+                    {
+                        profiles.Current.Keybinds = appliedKeybinds;
+                    }
                 }
                 catch (Exception e)
                 {
                     undo();
                     Console.WriteLine("`Effects.ApplyKeybind` failed:\n\n" + e.Message + "\n\n" + e.StackTrace + "\n\n");
+                }
+
+                if (applied)
+                {
+                    try
+                    {
+                        profiles.Save();
+                    }
+                    catch (Exception e)
+                    {
+                        Console.WriteLine("Could not save profile after applying keybinds: " + e.Message);
+                    }
                 }
 
                 RefreshKeys();
@@ -339,6 +362,16 @@ namespace Thor404Controller.UI
 
             library.Changed += RefreshMacros;
 
+            void LoadProfile()
+            {
+                binds.Replace(profiles.Current.Keybinds, library);
+                RefreshKeys();
+                UpdateBindSensitivity();
+            }
+
+            profiles.ProfileChanged += LoadProfile;
+
+            LoadProfile();
             RefreshMacros();
             RefreshKeys();
             UpdateVisibleRow();

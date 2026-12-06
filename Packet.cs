@@ -318,7 +318,7 @@ namespace Thor404Controller
 
             Array.Copy(payload, 0, buffer, 1, payload.Length);
 
-            Console.WriteLine(payloadHex);
+            // Console.WriteLine(payloadHex);
 
             stream.SetFeature(buffer);
         }

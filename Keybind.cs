@@ -33,6 +33,16 @@ namespace Thor404Controller
 
         public byte[] ToBytes() => [_kind, _a, _b, _c];
 
+        internal static Keybind FromBytes(byte[] bytes)
+        {
+            if (bytes.Length != 4)
+            {
+                throw new InvalidDataException("A saved keybind must contain exactly four bytes.");
+            }
+
+            return new Keybind((Kind)bytes[0], bytes[1], bytes[2], bytes[3]);
+        }
+
         public override string ToString() => $"{(Kind)_kind} {_a:x2} {_b:x2} {_c:x2}";
 
         // rebinds to another key. f.e: A is 0x04. same values as `MacroAction.Key`

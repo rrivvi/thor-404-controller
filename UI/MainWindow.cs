@@ -158,14 +158,161 @@ namespace Thor404Controller.UI
             await RunChecks(win);
             Console.WriteLine("Checks passed, now creating the GUI");
 
+            var profiles = new ProfileStore();
+            Program.customColorsPairs = new Dictionary<string, string>(profiles.Current.CustomColors);
+            
             var macroLibrary = new MacroLibrary();
             var notebook = Notebook.New();
-            notebook.AppendPage(CreateLightingPage(app, win), Label.New("Lighting"));
-            notebook.AppendPage(CreateGamemodePage(), Label.New("Game Mode"));
-            notebook.AppendPage(CreateKeybindsPage(macroLibrary), Label.New("Keybinds"));
-            notebook.AppendPage(CreateMacroPage(macroLibrary, notebook), Label.New("Macro"));
+
+            notebook.AppendPage(CreateLightingPage(app, win, profiles), Label.New("Lighting"));
+            notebook.AppendPage(CreateGamemodePage(profiles), Label.New("Game Mode"));
+            notebook.AppendPage(CreateKeybindsPage(macroLibrary, profiles), Label.New("Keybinds"));
+            notebook.AppendPage(CreateMacroPage(macroLibrary, notebook, profiles), Label.New("Macro"));
             notebook.AppendPage(CreateAboutPage(), Label.New("About"));
-            win.SetChild(notebook);
+
+            // profiles
+            var profileBox = Box.New(Orientation.Vertical, 6);
+            profileBox.SetMarginTop(8);
+            profileBox.SetMarginBottom(8);
+            profileBox.SetMarginStart(12);
+            profileBox.SetMarginEnd(12);
+
+            var profileRow = Box.New(Orientation.Horizontal, 6);
+            profileRow.Append(Label.New("Profile"));
+
+            var profileModel = StringList.New(profiles.Profiles.Select(profile => profile.Name).ToArray());
+            var profileDropdown = DropDown.New(profileModel, null);
+            profileDropdown.SetHexpand(true);
+
+            var profileName = Entry.New();
+            profileName.SetPlaceholderText("Profile name");
+            profileName.SetWidthChars(16);
+
+            var newProfile = Button.NewWithLabel("New");
+            newProfile.SetTooltipText("Create a copy of the active profile");
+            var renameProfile = Button.NewWithLabel("Rename");
+            var deleteProfile = Button.NewWithLabel("Delete");
+
+            profileRow.Append(profileDropdown);
+            profileRow.Append(profileName);
+            profileRow.Append(newProfile);
+            profileRow.Append(renameProfile);
+            profileRow.Append(deleteProfile);
+
+            var profileStatus = Label.New("Switching profiles applies keybinds, lighting, game mode and macros to the keyboard.");
+            profileStatus.SetXalign(0);
+            profileStatus.AddCssClass("dim-label");
+
+            profileBox.Append(profileRow);
+            profileBox.Append(profileStatus);
+
+            bool refreshingProfiles = false;
+            string[] profileNames = profiles.Profiles.Select(profile => profile.Name).ToArray();
+
+            void RefreshProfileDropdown()
+            {
+                refreshingProfiles = true;
+                string[] names = profiles.Profiles.Select(profile => profile.Name).ToArray();
+                if (!names.SequenceEqual(profileNames))
+                {
+                    // only when a profile was created, renamed or deleted
+                    profileNames = names;
+                    profileModel.Splice(0, profileModel.GetNItems(), profileNames);
+                }
+                int activeIndex = Array.IndexOf(profileNames, profiles.Current.Name);
+                profileDropdown.SetSelected((uint)Math.Max(activeIndex, 0));
+                deleteProfile.SetSensitive(profileNames.Length > 1);
+                refreshingProfiles = false;
+            }
+
+            profiles.ProfilesChanged += RefreshProfileDropdown;
+            profileDropdown.OnNotify += (_, _) =>
+            {
+                if (refreshingProfiles)
+                {
+                    return;
+                }
+
+                uint selected = profileDropdown.GetSelected();
+                if (selected >= profileNames.Length)
+                {
+                    return;
+                }
+
+                if (profileNames[(int)selected] == profiles.Current.Name)
+                {
+                    return;
+                }
+
+                try
+                {
+                    if (!profiles.SetActive(profileNames[(int)selected]))
+                    {
+                        RefreshProfileDropdown();
+                        profileStatus.SetLabel("Finish pending operations before switching profiles.");
+                    }
+                    else
+                    {
+                        profileStatus.SetLabel("Profile loaded and applied to the keyboard.");
+                    }
+                }
+                catch (Exception e)
+                {
+                    RefreshProfileDropdown();
+                    profileStatus.SetLabel("Error: " + e.Message);
+                }
+            };
+
+            newProfile.OnClicked += (_, _) =>
+            {
+                try
+                {
+                    profiles.Create(profileName.GetBuffer().GetText());
+                    profileName.GetBuffer().SetText("", -1);
+                    profileStatus.SetLabel("New profile created from the previous profile.");
+                }
+                catch (Exception e)
+                {
+                    profileStatus.SetLabel("Error: " + e.Message);
+                }
+            };
+
+            renameProfile.OnClicked += (_, _) =>
+            {
+                try
+                {
+                    profiles.RenameCurrent(profileName.GetBuffer().GetText());
+                    profileName.GetBuffer().SetText("", -1);
+                    profileStatus.SetLabel("Profile renamed.");
+                }
+                catch (Exception e)
+                {
+                    profileStatus.SetLabel("Error: " + e.Message);
+                }
+            };
+
+            deleteProfile.OnClicked += (_, _) =>
+            {
+                try
+                {
+                    profiles.DeleteCurrent();
+                    profileStatus.SetLabel("Profile deleted.");
+                }
+                catch (Exception e)
+                {
+                    profileStatus.SetLabel("Error: " + e.Message);
+                }
+            };
+
+            RefreshProfileDropdown();
+
+            var container = Box.New(Orientation.Vertical, 0);
+            container.Append(profileBox);
+
+            notebook.SetVexpand(true);
+            container.Append(notebook);
+            
+            win.SetChild(container);
 
             Console.WriteLine("Window Created");
             return win;

@@ -19,6 +19,8 @@ namespace Thor404Controller
 
         private MacroAction(uint value) => Value = value;
 
+        internal static MacroAction FromValue(uint value) => new(value);
+
         private static MacroAction WithCode(Kind kind, byte code, bool pressed) => new(((uint)kind << 28) | ((uint)code << 16) | (pressed ? PRESSED : 0));
 
         // the keys i captured seem to match "Keyboard/Keypad Page (0x07)" at https://www.usb.org/sites/default/files/hut1_21_0.pdf

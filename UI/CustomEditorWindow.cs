@@ -4,7 +4,7 @@ namespace Thor404Controller.UI
 {
     internal static partial class CustomEditorWindow
     {
-        public static ApplicationWindow CreateWindow(Application app, Window? win = null)
+        public static ApplicationWindow CreateWindow(Application app, Window? win, ProfileStore profiles)
         {
             ApplyCss();
 
@@ -19,7 +19,7 @@ namespace Thor404Controller.UI
                 window.SetModal(true);
             }
 
-            var colors = new Dictionary<string, string>(Program.customColorsPairs);
+            var colors = new Dictionary<string, string>(profiles.Current.CustomColors);
             var buttons = new Dictionary<string, ToggleButton>();
 
             var root = Box.New(Orientation.Vertical, 12);
@@ -97,8 +97,9 @@ namespace Thor404Controller.UI
             var cancelButton = Button.NewWithLabel("Cancel");
             cancelButton.OnClicked += (_, _) => window.Close();
 
-            void ApplyCustomEffect()
+            bool ApplyCustomEffect()
             {
+                var previousColors = Program.customColorsPairs;
                 Program.customColorsPairs = new Dictionary<string, string>(colors);
                 try
                 {
@@ -114,16 +115,34 @@ namespace Thor404Controller.UI
                 }
                 catch (Exception e)
                 {
+                    Program.customColorsPairs = previousColors;
                     Console.WriteLine("`Effects.ApplyEffect` failed in CustomEditorWindow.cs:\n\n" + e.Message + "\n\n" + e.StackTrace + "\n\n");
+                    return false;
                 }
+
+                profiles.Current.CustomColors = new Dictionary<string, string>(colors);
+                profiles.Current.Lighting.Effect = (int)Effects.EffectsEnum.Custom;
+                profiles.Current.Lighting.Brightness = MainWindow.GetBrightness();
+                
+                try
+                {
+                    profiles.Save();
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Could not save custom lighting colors: " + e.Message);
+                }
+
+                return true;
             }
 
             var saveButton = Button.NewWithLabel("Save");
             saveButton.OnClicked += (_, _) =>
             {
-                Program.customColorsPairs = new Dictionary<string, string>(colors);
-                ApplyCustomEffect();
-                window.Close();
+                if (ApplyCustomEffect())
+                {
+                    window.Close();
+                }
             };
 
             var applyButton = Button.NewWithLabel("Apply");

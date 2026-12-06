@@ -5,7 +5,7 @@ namespace Thor404Controller.UI
     partial class MainWindow
     {
         // `library` is shared with the Keybinds tab
-        static Widget CreateMacroPage(MacroLibrary library, Notebook notebook)
+        static Widget CreateMacroPage(MacroLibrary library, Notebook notebook, ProfileStore profiles)
         {
             MacroItem? selected = null;
 
@@ -14,6 +14,7 @@ namespace Thor404Controller.UI
 
             int changes = 0;
             int appliedChanges = 0;
+            bool isApplying = false;
             bool HasUnappliedChanges() => changes != appliedChanges;
 
             var page = Box.New(Orientation.Vertical, 12);
@@ -88,7 +89,7 @@ namespace Thor404Controller.UI
             var moveDown = IconButton("go-down-symbolic", "Move down");
             var moveBottom = IconButton("go-bottom-symbolic", "Move to the very bottom");
             var deleteStep = IconButton("list-remove-symbolic", "Delete step");
-            var clearSteps = IconButton("edit-clear-all-symbolic", "Clear all steps");
+            var clearSteps = Button.NewWithLabel("Clear All");
 
             var stepButtons = Box.New(Orientation.Horizontal, 6);
             stepButtons.SetHalign(Align.Center);
@@ -322,8 +323,37 @@ namespace Thor404Controller.UI
             insertStep.OnClicked += (_, _) => InsertStep();
             inputDropdown.OnNotify += (_, _) => UpdateInsertRow();
 
+            profiles.CanSwitchProfile = () =>
+            {
+                if (!isApplying && !HasUnappliedChanges())
+                {
+                    return true;
+                }
+
+                status.SetLabel(isApplying
+                    ? "Wait for the macro operation to finish before switching profiles."
+                    : "Apply your macro changes before switching profiles.");
+                return false;
+            };
+
+            void LoadProfile()
+            {
+                selected = null;
+                nameEntry.GetBuffer().SetText("", -1);
+                changes = 0;
+                appliedChanges = 0;
+                library.Replace(profiles.Current.Macros);
+                RefreshMacros();
+                UpdateInfoBox();
+                status.SetLabel("Apply replaces ALL macros stored on the keyboard.");
+            }
+
+            profiles.ProfileChanged += LoadProfile;
+            LoadProfile();
+
             apply.OnClicked += async (_, _) =>
             {
+                isApplying = true;
                 apply.SetSensitive(false);
                 status.SetLabel("Applying...");
 
@@ -331,11 +361,21 @@ namespace Thor404Controller.UI
                 {
                     int applyingChanges = changes;
                     var macros = library.ToDictionary();
+                    var applyingProfileMacros = library.Export();
                     // run outside ui thread
                     await Task.Run(() => Effects.ApplyMacro(macros));
                     appliedChanges = applyingChanges;
                     UpdateInfoBox();
-                    status.SetLabel("Macros applied.");
+                    profiles.Current.Macros = applyingProfileMacros;
+                    try
+                    {
+                        profiles.Save();
+                        status.SetLabel("Macros applied.");
+                    }
+                    catch (Exception e)
+                    {
+                        status.SetLabel("Warning: Macros applied, but the profile could not be saved: " + e.Message);
+                    }
                 }
                 catch (Exception e)
                 {
@@ -343,6 +383,7 @@ namespace Thor404Controller.UI
                     status.SetLabel("Error: " + e.Message);
                 }
 
+                isApplying = false;
                 await Task.Delay(1000);
                 apply.SetSensitive(true);
             };

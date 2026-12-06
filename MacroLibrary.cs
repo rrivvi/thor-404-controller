@@ -37,6 +37,18 @@ namespace Thor404Controller
         public void RemoveAt(int index) => _steps.RemoveAt(index);
 
         public void Clear() => _steps.Clear();
+
+        internal void RestoreSteps(IEnumerable<uint> steps)
+        {
+            uint[] values = steps.ToArray();
+            if (values.Length > Packet.MACRO_MAX_ACTIONS)
+            {
+                throw new InvalidDataException($"a macro can have at most {Packet.MACRO_MAX_ACTIONS} steps");
+            }
+
+            _steps.Clear();
+            _steps.AddRange(values.Select(MacroAction.FromValue));
+        }
     }
 
     internal sealed class MacroLibrary
@@ -85,6 +97,34 @@ namespace Thor404Controller
                 Changed?.Invoke();
             }
         }
+
+        internal void Replace(IEnumerable<ProfileMacro> profiles)
+        {
+            var items = profiles.OrderBy(profile => profile.Slot).ToList();
+            if (items.Count > Packet.MACRO_SLOTS ||
+                items.Any(profile => profile.Slot < 0 || profile.Slot >= Packet.MACRO_SLOTS) ||
+                items.Select(profile => profile.Slot).Distinct().Count() != items.Count)
+            {
+                throw new InvalidDataException("The profile contains invalid or duplicate macro slots.");
+            }
+
+            _macros.Clear();
+            foreach (ProfileMacro profile in items)
+            {
+                var macro = new MacroItem(CheckName(profile.Name, null), profile.Slot);
+                macro.RestoreSteps(profile.Steps);
+                _macros.Add(macro);
+            }
+
+            Changed?.Invoke();
+        }
+
+        internal List<ProfileMacro> Export() => _macros.Select(macro => new ProfileMacro
+        {
+            Name = macro.Name,
+            Slot = macro.Slot,
+            Steps = macro.Steps.Select(step => step.Value).ToList()
+        }).ToList();
 
         // convert to `Effects.ApplyMacro`'s expected format
         public Dictionary<int, IReadOnlyList<MacroAction>> ToDictionary() => _macros.ToDictionary(macro => macro.Slot, macro => (IReadOnlyList<MacroAction>)macro.Steps.ToArray());
