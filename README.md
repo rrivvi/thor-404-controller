@@ -23,13 +23,16 @@ Known product IDs:
 
 What the device stores onboard:
  - LED configuration
+ - Game Mode configuration
  - Custom key bindings
  - Macros (excluding macro names)
 
 What the device doesn't store onboard:
-- Macro names
-- Profiles
-- URL / Filepath of a "Run Program" custom bind
+- Macro names (stored in an SQLite 3 local database in the official program's directory)
+- Profiles (stored in an SQLite 3 local database in the official program's directory)
+- URL / Filepath of a "Run Program" custom bind (Thor disables the key. The "Run Program" bind only works when the official software is running in the background.)
+
+The software never fetches macros or led config from the device, meaning that any changes made on one system won't be displayed on the other.
 
 ## Capturing Packets
 
