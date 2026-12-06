@@ -15,7 +15,7 @@ namespace Thor404Controller
 
         private const byte MOUSE_BUTTON = 0x01;
         private const byte MOUSE_WHEEL = 0x03;
-        private const byte SPECIAL_RUN_PROGRAM = 0x02; // ive got no idea how they implement this. host-to-device fragment data doesn't seem to contain the filepath or the url
+        private const byte SPECIAL_RUN_PROGRAM = 0x02; // not supported: read "What the device doesn't store onboard" in "Device Info" of https://github.com/rrivvi/thor-404-controller/tree/resources
         private const byte SPECIAL_OFF = 0x03;
 
         public const int MAX_COMBO_KEYS = 3; // its the limit set by the official software and might be fixed size
