@@ -46,6 +46,10 @@ The software never fetches macros or led config from the device, meaning that an
 
 - Captured fragment data for different macro scenarios and quantities (with small notes): https://github.com/rrivvi/thor-404-controller/tree/resources/macro_txt
 
+- Captured fragment data for different keybind scenarios: https://github.com/rrivvi/thor-404-controller/tree/resources/keys_settings_txt
+
+- Default ("Recovery") configuration + Example SQLite 3 DB config files: https://github.com/rrivvi/thor-404-controller/tree/resources/config_databases
+
 ### How-to
 
 - How to capture Thor 404 TKL packets with Wireshark + VirtualBox: https://github.com/rrivvi/thor-404-controller/blob/resources/Wireshark%20Capture%20How-to.md
