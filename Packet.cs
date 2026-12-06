@@ -126,12 +126,48 @@ namespace Thor404Controller
                 .ToList();
         }
 
-        public static string BuildMacroCommandPacket(int packetCount)
+        public static string BuildMacroCommandPacket(int packetCount) => BuildTableCommandPacket(0x15, packetCount);
+
+        // indexed just like leds
+        public const int KEYBIND_SLOTS = 128;
+
+        // appears to be fixed size
+        private const int KEYBIND_PACKETS = 10;
+
+        // whole keymap is 4 bytes per key, and zeroes for the unbound keys
+        public static List<string> BuildKeybindPacket(
+            IReadOnlyDictionary<int, Keybind> keybinds)
+        {
+            byte[] block = new byte[KEYBIND_PACKETS * PACKET_SIZE];
+
+            foreach (var (slot, keybind) in keybinds)
+            {
+                if (slot < 0 || slot >= KEYBIND_SLOTS)
+                {
+                    throw new ArgumentException($"BuildKeybindPacket BAD SLOT: {slot}");
+                }
+
+                keybind.ToBytes().CopyTo(block, slot * 4);
+            }
+
+            block[^2] = 0xAA;
+            block[^1] = 0x55;
+
+            return block
+                .Chunk(PACKET_SIZE)
+                .Select(chunk => Convert.ToHexString(chunk).ToLower())
+                .ToList();
+        }
+
+        public static string BuildKeybindCommandPacket(int packetCount) => BuildTableCommandPacket(0x11, packetCount);
+
+        // tells how many data packets follow. same for macros and keybinds apart from the command
+        private static string BuildTableCommandPacket(byte command, int packetCount)
         {
             byte[] packet = new byte[PACKET_SIZE];
 
             packet[0] = 0x04;
-            packet[1] = 0x15;
+            packet[1] = command;
             packet[8] = checked((byte)packetCount);
 
             return Convert.ToHexString(packet).ToLower();
@@ -246,19 +282,30 @@ namespace Thor404Controller
             SendData(stream, payloadHex);
             Thread.Sleep(10);
 
-            byte[] response = new byte[PACKET_SIZE + 1];
+            // strace output showed that hidsharp was asking for one byte less when applying macros and it was failing with an EOVERFLOW, hence the "+2" instead of "+1"
+            byte[] response = new byte[PACKET_SIZE + 2];
             stream.GetFeature(response);
 
-            byte[] reply = response[1..]; // drop the report ID
-            byte[] sent = Convert.FromHexString(payloadHex);
+            return ParseReply(response, Convert.FromHexString(payloadHex));
+        }
 
+        // finds the reply in a GetFeature buffer and checks if keyboard acknowledged it
+        public static byte[] ParseReply(byte[] response, byte[] sent)
+        {
             // responses echo the command and change byte 3 to 1
-            if (reply[0] != sent[0] || reply[1] != sent[1] || reply[3] != 0x01)
+            foreach (int start in new[] { 1, 2 })
             {
-                throw new IOException($"keyboard rejected command {payloadHex[..4]}, reply: {Convert.ToHexString(reply, 0, 8).ToLower()}");
+                byte[] reply = response.AsSpan(start, PACKET_SIZE).ToArray();
+
+                if (reply[0] == sent[0] && reply[1] == sent[1] && reply[3] == 0x01)
+                {
+                    return reply;
+                }
             }
 
-            return reply;
+            throw new IOException(
+                $"keyboard rejected command {Convert.ToHexString(sent, 0, 2).ToLower()}, " +
+                $"reply: {Convert.ToHexString(response, 0, 12).ToLower()}");
         }
 
         // sends a packet without asking for a reply

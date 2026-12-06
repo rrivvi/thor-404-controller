@@ -31,6 +31,8 @@ namespace Thor404Controller
 
         public static readonly string MACRO_BEGIN_PACKET = "04ab" + new string('0', 124);
 
+        public static readonly string RANDOM_PACKET = "dfbf0a53280af765a8a9fcef7c1441cd22a44db48b53c11571c44644eb83c4d93f8dd557f713790b377b0b374da873708a7b9e4550992b216d6f6773a7747c0b";
+
         // ends both the macro handshake and the macro data
         public static readonly string MACRO_APPLY_PACKET = "0402" + new string('0', 124);
 

@@ -146,8 +146,7 @@ namespace Thor404Controller
                 Packet.SendCommand(stream, Usb.MACRO_BEGIN_PACKET);
                 Thread.Sleep(10);
 
-                // similar to gamemode, some packet must be sent here, even a random one
-                Packet.SendCommand(stream, "dfbf0a53280af765a8a9fcef7c1441cd22a44db48b53c11571c44644eb83c4d93f8dd557f713790b377b0b374da873708a7b9e4550992b216d6f6773a7747c0b");
+                Packet.SendData(stream, Usb.RANDOM_PACKET);
                 Thread.Sleep(10);
 
                 Packet.SendCommand(stream, Usb.MACRO_APPLY_PACKET);
@@ -172,6 +171,52 @@ namespace Thor404Controller
                 {
                     throw new IOException($"macro checksum mismatch: expected {expected:x8}, got {actual:x8}");
                 }
+            }
+        }
+
+        // overrides current keybinds
+        internal static void ApplyKeybind(IReadOnlyDictionary<int, Keybind> keybinds)
+        {
+            List<string> dataPackets = Packet.BuildKeybindPacket(keybinds);
+
+            Console.WriteLine();
+            Console.WriteLine("APPLYING KEYBINDS");
+            foreach (var (slot, keybind) in keybinds.OrderBy(entry => entry.Key))
+            {
+                Console.WriteLine($"   slot {slot}: {keybind}");
+            }
+            Console.WriteLine("   data packets: " + dataPackets.Count);
+            Console.WriteLine();
+
+            HidDevice? device = Usb.TryGetHidDevice();
+
+            if (device == null)
+            {
+                throw new Exception("keyboard not found");
+            }
+
+            using (HidStream stream = device.Open())
+            {
+                // keybinds use the same handshake as macros
+                Packet.SendCommand(stream, Usb.MACRO_BEGIN_PACKET);
+                Thread.Sleep(10);
+
+                Packet.SendData(stream, Usb.RANDOM_PACKET);
+                Thread.Sleep(10);
+
+                Packet.SendCommand(stream, Usb.MACRO_APPLY_PACKET);
+                Thread.Sleep(10);
+
+                Packet.SendCommand(stream, Packet.BuildKeybindCommandPacket(dataPackets.Count));
+                Thread.Sleep(10);
+
+                foreach (string packet in dataPackets)
+                {
+                    Packet.SendData(stream, packet);
+                    Thread.Sleep(10);
+                }
+
+                Packet.SendCommand(stream, Usb.MACRO_APPLY_PACKET);
             }
         }
 
