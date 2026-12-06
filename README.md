@@ -21,6 +21,16 @@ Known product IDs:
 - NKG-2183 - Black, Gateron Yellow Pro, German
 - NKG-2184 - Black, Kailh Box Brown V2, German
 
+What the device stores onboard:
+ - LED configuration
+ - Custom key bindings
+ - Macros (excluding macro names)
+
+What the device doesn't store onboard:
+- Macro names
+- Profiles
+- URL / Filepath of a "Run Program" custom bind
+
 ## Capturing Packets
 
 ### Captured Data
