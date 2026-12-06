@@ -23,16 +23,12 @@ namespace Thor404Controller
 
         private readonly byte _kind, _a, _b, _c;
 
-        // run program entries carry the slot of the key they're bound to
-        private readonly bool _usesOwnSlot;
-
-        private Keybind(Kind kind, byte a = 0, byte b = 0, byte c = 0, bool usesOwnSlot = false)
+        private Keybind(Kind kind, byte a = 0, byte b = 0, byte c = 0)
         {
             _kind = (byte)kind;
             _a = a;
             _b = b;
             _c = c;
-            _usesOwnSlot = usesOwnSlot;
         }
 
         public byte[] ToBytes() => [_kind, _a, _b, _c];

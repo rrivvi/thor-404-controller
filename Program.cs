@@ -1,5 +1,4 @@
-﻿using Gtk;
-using Newtonsoft.Json.Linq;
+﻿using Newtonsoft.Json.Linq;
 using Thor404Controller.UI;
 
 namespace Thor404Controller

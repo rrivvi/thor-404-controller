@@ -43,6 +43,9 @@ namespace Thor404Controller
     {
         private readonly List<MacroItem> _macros = new();
 
+        // fires when macro is added, renamed or removed, but not when its steps are modified
+        public event Action? Changed;
+
         // ordered by slot
         public IReadOnlyList<MacroItem> Macros => _macros;
 
@@ -65,12 +68,23 @@ namespace Thor404Controller
 
             var macro = new MacroItem(name, slot);
             _macros.Insert(slot, macro);
+            Changed?.Invoke();
             return macro;
         }
 
-        public void Rename(MacroItem macro, string name) => macro.Name = CheckName(name, macro);
+        public void Rename(MacroItem macro, string name)
+        {
+            macro.Name = CheckName(name, macro);
+            Changed?.Invoke();
+        }
 
-        public void Remove(MacroItem macro) => _macros.Remove(macro);
+        public void Remove(MacroItem macro)
+        {
+            if (_macros.Remove(macro))
+            {
+                Changed?.Invoke();
+            }
+        }
 
         // convert to `Effects.ApplyMacro`'s expected format
         public Dictionary<int, IReadOnlyList<MacroAction>> ToDictionary() => _macros.ToDictionary(macro => macro.Slot, macro => (IReadOnlyList<MacroAction>)macro.Steps.ToArray());

@@ -4,7 +4,7 @@ namespace Thor404Controller.UI
 {
     internal static partial class CustomEditorWindow
     {
-        public static ApplicationWindow CreateWindow(Application app, Window? parent = null)
+        public static ApplicationWindow CreateWindow(Application app, Window? win = null)
         {
             ApplyCss();
 
@@ -13,9 +13,9 @@ namespace Thor404Controller.UI
             window.SetDefaultSize(914, 520);
             window.SetResizable(false);
 
-            if (parent != null)
+            if (win != null)
             {
-                window.SetTransientFor(parent);
+                window.SetTransientFor(win);
                 window.SetModal(true);
             }
 

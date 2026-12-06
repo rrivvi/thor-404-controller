@@ -10,7 +10,12 @@ namespace Thor404Controller
     // represents an entry for the insert step dropdown in the macros tab
     internal sealed record MacroInput(string Name, MacroInputKindEnum Kind, Func<bool, MacroAction>? Create = null)
     {
+        private static readonly List<(string Name, byte Usage)> KeyList = new();
+
         public static readonly IReadOnlyList<MacroInput> All = BuildAll();
+
+        // the keyboard keys of the list above with their hid usage ids
+        public static IReadOnlyList<(string Name, byte Usage)> KeyUsages => KeyList;
 
         public static string ToString(MacroAction action)
         {
@@ -58,7 +63,11 @@ namespace Thor404Controller
 
             void Wheel(string name, MacroAction.WheelEnum direction) => inputs.Add(new(name, MacroInputKindEnum.Wheel, _ => MacroAction.Wheel(direction)));
 
-            void Key(string name, int usage) => inputs.Add(new(name, MacroInputKindEnum.KeyOrMouse, pressed => MacroAction.Key((byte)usage, pressed)));
+            void Key(string name, int usage)
+            {
+                KeyList.Add((name, (byte)usage));
+                inputs.Add(new(name, MacroInputKindEnum.KeyOrMouse, pressed => MacroAction.Key((byte)usage, pressed)));
+            }
 
             // consecutive hid usage ids
             void Keys(int firstUsage, params string[] names)
