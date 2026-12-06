@@ -1,0 +1,1 @@
+This folder contains captured fragment data for various test captures made inside the "Keys setting" of the official software
