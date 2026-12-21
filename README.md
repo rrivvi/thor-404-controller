@@ -9,6 +9,8 @@ You can switch to the [main branch](https://github.com/rrivvi/thor-404-controlle
 
 Device Info reported by UsbView (usbview.exe from Windows SDK Debugging Tools): https://github.com/rrivvi/thor-404-controller/blob/resources/USB%20Device%20Info.md
 
+**MCU**-related info can be found in the extracted firmware updater resources folders: https://github.com/rrivvi/thor-404-controller/tree/resources/extracted_firmware_updater_1.09
+
 Known VENDOR_ID:PRODUCT_ID variants:
 - 0x331A:0x501C
 - 0x331A:0x501B
