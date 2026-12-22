@@ -90,6 +90,14 @@ namespace Thor404Controller.UI
             scroller.SetHexpand(true);
 
             var keyboard = KeyboardWidget.Create(colors, buttons);
+            foreach (var (keyName, button) in buttons)
+            {
+                if (colors.TryGetValue(keyName, out var saved))
+                {
+                    ApplyButtonColor(button, saved);
+                }
+            }
+
             scroller.SetChild(keyboard);
 
             var bottomRow = Box.New(Orientation.Horizontal, 8);
